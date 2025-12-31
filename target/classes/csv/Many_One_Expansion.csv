@@ -1,0 +1,15 @@
+Comment,Comment_replyOf_Post
+Comment,Comment_root_Post
+Comment,Comment_replyOf_Comment
+Comment,Comment_isLocatedIn_Country
+Comment,Comment_hasCreator_Person
+Post,Post_hasCreator_Person
+Post,Post_isLocatedIn_Country
+Company,Company_isLocatedIn_Country
+Person,Person_isLocatedIn_City
+Person,Person_studyAt_University
+City,City_isPartOf_Country
+Country,Country_isPartOf_Continent
+TagClass,TagClass_isSubclassOf_TagClass
+University,University_isLocatedIn_City
+Tag,Tag_hasType_TagClass

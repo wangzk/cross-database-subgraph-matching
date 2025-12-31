@@ -1,0 +1,35 @@
+WITH MyMessage as (
+    SELECT Comment.*, Comment_hasTag_Tag.Tagid AS tagid
+    FROM Comment
+    JOIN Comment_hasTag_Tag ON Comment_hasTag_Tag.CommentId=Comment.id
+)
+SELECT count(*)
+FROM MyMessage Message1
+JOIN MyMessage Message2 ON Message1.tagid = Message2.tagid AND Message2.creationDate<1278757760
+JOIN Comment_replyOf_Comment ON Comment_replyOf_Comment.Comment2id =Message2.id
+JOIN MyMessage Comment ON Message1.tagid = Comment.tagid
+ AND Comment.id = Comment_replyOf_Comment.Comment1id
+JOIN Comment_root_Post e1 ON Message1.id = e1.Commentid
+JOIN Post post1 ON post1.id = e1.Postid
+JOIN Forum_containerOf_Post e2 ON e2.Postid = post1.id
+JOIN Forum forum1 ON e2.Forumid = forum1.id
+JOIN Forum_hasMember_Person Forum_hasMember_Person2
+  ON Forum_hasMember_Person2.ForumId = forum1.id
+JOIN Person person2 ON person2.id = Forum_hasMember_Person2.Personid
+JOIN Comment_hasCreator_Person e3 ON e3.Commentid = Comment.id
+ AND person2.id = e3.PersonId
+JOIN Comment_hasCreator_Person e4 ON e4.Commentid = Message2.id
+JOIN Person person3 ON person3.id = e4.Personid
+JOIN Forum_hasMember_Person Forum_hasMember_Person3
+  ON Forum_hasMember_Person3.ForumId = forum1.id
+ AND Forum_hasMember_Person3.PersonId = person3.id
+JOIN Comment_hasCreator_Person e5 ON Message1.id = e5.Commentid
+JOIN Person person1 ON person1.birthday<628300800
+AND person1.id = e5.Personid
+JOIN Comment_root_Post e6 ON e6.Commentid = Message2.id
+JOIN Post post2 ON post2.id = e6.Postid
+JOIN Forum_containerOf_Post e7 ON e7.Postid = post2.id
+JOIN Forum forum2 ON forum2.id = e7.Forumid
+WHERE Message1<>Comment AND Message1<>Message2
+AND person2<>person3 AND e7<>e2
+;

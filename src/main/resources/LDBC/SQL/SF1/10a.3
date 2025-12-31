@@ -1,0 +1,37 @@
+WITH friend_list AS (
+    SELECT f.person2Id AS friendId
+      FROM Person_knows3and4_Person f
+      JOIN Person tf
+        ON tf.id = f.person2Id AND f.person1Id = 8796093032781
+      JOIN Person_isLocatedIn_City ON Person_isLocatedIn_City.Personid=tf.id
+      JOIN City
+        ON City.id = Person_isLocatedIn_City.CityId
+      JOIN City_isPartOf_Country ON City_isPartOf_Country.CityId = City.id
+      JOIN Country
+        ON Country.id = City_isPartOf_Country.CountryId
+       AND Country.name = 'Niger'
+  )
+  , messages_of_tagclass_by_friends AS (
+    SELECT f.friendId
+         , Comment.id AS messageid, Tag.id AS tagid
+      FROM friend_list f
+      JOIN Comment_hasCreator_Person ON Comment_hasCreator_Person.PersonId = f.friendId
+      JOIN Comment
+        ON Comment.id = Comment_hasCreator_Person.CommentId
+      JOIN Comment_hasTag_Tag
+        ON Comment_hasTag_Tag.CommentId = Comment.id
+      JOIN Tag
+        ON Tag.id = Comment_hasTag_Tag.TagId
+      JOIN Tag_hasType_TagClass ON Tag_hasType_TagClass.TagId = Tag.id
+      JOIN TagClass
+        ON TagClass.id = Tag_hasType_TagClass.TagClassId
+      WHERE TagClass.name = 'FormulaOneRacer'
+  )
+SELECT count(*)
+  FROM messages_of_tagclass_by_friends m
+  JOIN Comment_hasTag_Tag
+    ON Comment_hasTag_Tag.CommentId = m.MessageId
+    AND Comment_hasTag_Tag.TagId<>m.tagid
+  JOIN Tag
+    ON Tag.id = Comment_hasTag_Tag.TagId
+;

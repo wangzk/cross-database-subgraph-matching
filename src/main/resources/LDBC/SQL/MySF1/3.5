@@ -1,0 +1,27 @@
+SELECT count(*)
+FROM Comment
+JOIN Comment_root_Post ON Comment.creationDate<1278402494
+  AND Comment_root_Post.Commentid=Comment.id
+JOIN Forum_containerOf_Post ON Forum_containerOf_Post.Postid=Comment_root_Post.Postid
+JOIN Forum
+  ON Forum.id = Forum_containerOf_Post.ForumId
+JOIN Forum_hasModerator_Person ON Forum_hasModerator_Person.ForumId=Forum.id
+JOIN Person
+  ON Person.creationDate<1353909635
+  AND Person.id = Forum_hasModerator_Person.Personid
+JOIN Person_isLocatedIn_City ON Person_isLocatedIn_City.Personid=Person.id
+JOIN City
+  ON City.id = Person_isLocatedIn_City.Cityid
+JOIN City_isPartOf_Country ON City_isPartOf_Country.Cityid=City.id
+JOIN Country
+  ON Country.id = City_isPartOf_Country.Countryid
+JOIN (
+  SELECT Comment_hasTag_Tag.CommentId AS Commentid
+    FROM TagClass
+    JOIN Tag_hasType_TagClass ON Tag_hasType_TagClass.TagClassid=TagClass.id
+    JOIN Tag
+      ON Tag.id = Tag_hasType_TagClass.Tagid
+    JOIN Comment_hasTag_Tag
+      ON Comment_hasTag_Tag.TagId = Tag.id) AS path
+   ON Comment.id = path.Commentid
+;

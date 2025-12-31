@@ -1,0 +1,33 @@
+WITH Persons_of_country_w_friends AS (
+    SELECT Person.id AS PersonId
+         , undirected_Person_knows_Person.Person2Id AS FriendId
+         , undirected_Person_knows_Person.creationDate AS creationDate
+         , City_isPartOf_Country AS e
+         , Person.creationDate AS personcreationDate
+         , Person.birthday AS personbirthday
+      FROM Person
+      JOIN Person_isLocatedIn_City ON Person_isLocatedIn_City.Personid = Person.id
+      JOIN City
+        ON City.id = Person_isLocatedIn_City.CityId
+      JOIN City_isPartOf_Country ON City_isPartOf_Country.CityId = City.id
+      JOIN Country
+        ON Country.id = City_isPartOf_Country.CountryId
+       AND Country.name = 'India'
+      JOIN undirected_Person_knows_Person
+        ON undirected_Person_knows_Person.Person1Id = Person.id
+)
+SELECT count(*)
+  FROM Persons_of_country_w_friends p1
+  JOIN Persons_of_country_w_friends p2
+    ON p1.FriendId = p2.PersonId
+  JOIN Persons_of_country_w_friends p3
+    ON p2.FriendId = p3.PersonId
+   AND p3.FriendId = p1.PersonId
+ WHERE true
+   AND p1.PersonId < p2.PersonId
+   AND p2.PersonId < p3.PersonId
+   AND p1.personcreationDate<1264781852
+   AND p2.personcreationDate<1353022320
+   AND p2.personbirthday<630633600
+   AND p1.e<>p2.e AND p1.e<>p3.e AND p2.e<>p3.e
+;

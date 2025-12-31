@@ -1,0 +1,14 @@
+MATCH (startPerson:Person)-[e3:Person_knows3and4_Person]-(vexpertCandidatePerson: Person)
+WHERE vexpertCandidatePerson.creationDate < 1352564900
+WITH collect(vexpertCandidatePerson) AS expertCandidatePersons
+UNWIND expertCandidatePersons AS expertCandidatePerson
+MATCH
+  (expertCandidatePerson)-[:Person_isLocatedIn_City]->(:City)-[:City_isPartOf_Country]->(:Country),
+  (expertCandidatePerson)<-[:Comment_hasCreator_Person]-(message:Comment)-[e4:Comment_hasTag_Tag]->
+  (:Tag)-[:Tag_hasType_TagClass]->(:TagClass)
+WHERE message.creationDate <1278757760
+MATCH
+  (message)-[e5:Comment_hasTag_Tag]->(tag:Tag)
+WHERE e4<>e5
+RETURN
+  count(*) AS count

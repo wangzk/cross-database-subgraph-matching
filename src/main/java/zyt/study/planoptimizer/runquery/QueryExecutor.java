@@ -1,0 +1,242 @@
+package zyt.study.planoptimizer.runquery;
+
+import zyt.study.planoptimizer.CypherGenerator.GraphDataToCypher;
+import zyt.study.planoptimizer.CypherGenerator.QueryPlanToCypher;
+import zyt.study.planoptimizer.POJO.GraphData;
+import zyt.study.planoptimizer.POJO.QueryGraphParser;
+import zyt.study.planoptimizer.QueryPlanOptimizer.AbstractQueryPlanOptimizer;
+import zyt.study.planoptimizer.QueryPlanOptimizer.QueryPlanTreeNode;
+import zyt.study.planoptimizer.SQLGenerator.GenerateSQL;
+import zyt.study.planoptimizer.estimateSubgraph.GetDBHitService;
+import zyt.study.planoptimizer.estimateSubgraph.GraphEstimator;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Paths;
+
+public class QueryExecutor {
+
+    public static void executeQuery(String queryGraphPath, String port, String scaleFactor,
+                                    int SQLJoinCost, int CypherJoinCost) {
+        try {
+            // 解析查询图
+            QueryGraphParser queryGraphParser = new QueryGraphParser();
+            GraphData graphData = queryGraphParser.GetQueryGraph(queryGraphPath);
+
+            // 读取 Glogue 数据
+            String neo4jUrl = "bolt://localhost:" + port;
+            String resourceDir = "/d1/import_gopt_raw_data/scripts/build_glogue/glogue";
+            FilePaths filePaths = new FilePaths(resourceDir, scaleFactor);
+            GraphEstimator.readGlogue(neo4jUrl, filePaths.getLevel1Path(), filePaths.getLevel2Path(),
+                    filePaths.getLevel3Path(), filePaths.getSparseRatioPath());
+
+            // 优化查询计划
+            long startTime = System.nanoTime();
+            GenerateSQL.generateExecutionPlan(graphData, SQLJoinCost);
+            long endTime = System.nanoTime();
+            long durationInMillis = (endTime - startTime) / 1_000_000;
+            System.out.println("执行计划计算时间: " + durationInMillis + " 毫秒");
+
+            // 获取并打印查询计划树节点
+            QueryPlanTreeNode queryPlanTreeNode = AbstractQueryPlanOptimizer.glogue.get(graphData);
+            queryPlanTreeNode.printPostOrder(queryPlanTreeNode);
+
+            System.out.println("WithSQL:\n" + GenerateSQL.generateWithSQLQuery(graphData));
+            System.out.println("LeadingSQL:\n" + GenerateSQL.generateLeadingSQLQuery(graphData));
+
+            System.out.println("\n计算Neo4j执行计划\n");
+            GetDBHitService.loadDbHits("csv/Per_dbhits_sf" + scaleFactor + ".csv");
+            AbstractQueryPlanOptimizer.clear();
+            startTime = System.currentTimeMillis();
+            QueryPlanToCypher.generateExecutionPlan(graphData, CypherJoinCost);
+            endTime = System.currentTimeMillis();
+            durationInMillis = (endTime - startTime) / 1_000_000;
+            System.out.println("执行计划计算时间: " + durationInMillis + " 毫秒");
+
+            // 获取并打印查询计划树节点
+            queryPlanTreeNode.printPostOrder(AbstractQueryPlanOptimizer.glogue.get(graphData));
+
+            System.out.println("Cypher:\n" + QueryPlanToCypher.generateCypherQuery(graphData));
+        } catch (Exception e) {
+            System.err.println("执行查询时出错: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    public static void execute11And10aQuery(String port, String scaleFactor, String targetDirPrefix,
+                                            String resourceDir) {
+        String uri = "bolt://localhost:" + port;
+        String scaleSuffix = "SF" + scaleFactor;
+        FilePaths filePaths = new FilePaths(resourceDir, scaleFactor);
+        GraphEstimator.readGlogue(uri, filePaths.getLevel1Path(), filePaths.getLevel2Path(),
+                filePaths.getLevel3Path(), filePaths.getSparseRatioPath());
+
+        // 设置源目录
+        String[] sourceDirs = {
+                resourceDir + "/QueryGraph/ExpGraph" + scaleSuffix,
+                resourceDir + "/QueryGraph/MyExpGraph" + scaleSuffix
+        };
+
+        // 设置目标目录
+        String[] targetDirs = {
+                targetDirPrefix + "/ExpGraph" + scaleSuffix,
+                targetDirPrefix + "/MyExpGraph" + scaleSuffix
+        };
+
+        // 确保目标目录存在
+        for (String targetDir : targetDirs) {
+            File targetDirectory = new File(targetDir);
+            if (!targetDirectory.exists()) {
+                targetDirectory.mkdirs();
+            }
+        }
+        GetDBHitService.loadDbHits("csv/Per_dbhits_sf" + scaleFactor + ".csv");
+        for (int i = 0; i < sourceDirs.length; i++) {
+            String sourceDir = sourceDirs[i];
+            String targetDir = targetDirs[i];
+
+            File OptimizedDir = new File(targetDir, "Optimized");
+            if (!OptimizedDir.exists()) OptimizedDir.mkdirs();
+
+            // 遍历源目录下的所有文件
+            File[] files = new File(sourceDir).listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.isFile()) {
+                        if (file.getName().contains("11") || file.getName().contains("10a")) {
+                            try {
+                                String filePath = file.getPath();
+                                System.out.println("正在执行 " + filePath);
+                                QueryGraphParser QueryGraphParser = new QueryGraphParser();
+                                GraphData graphData = QueryGraphParser.GetQueryGraph(filePath);
+
+                                AbstractQueryPlanOptimizer.clear();
+                                QueryPlanToCypher.generateExecutionPlan(graphData, 3);
+                                String withCypher = QueryPlanToCypher.generateNoDifferentEdgeCypherQuery(graphData);
+                                String withCypherPath = Paths.get(OptimizedDir.getPath(), file.getName()).toString();
+                                try (FileWriter writer = new FileWriter(withCypherPath)) {
+                                    writer.write(withCypher);
+                                }
+                                System.out.println("生成并存储WithCypher查询: " + withCypherPath);
+                            } catch (IOException e) {
+                                System.err.println("处理文件失败: " + file.getName());
+                                e.printStackTrace();
+                            }
+                        }
+                    }
+                }
+            } else {
+                System.err.println("源目录未找到或为空: " + sourceDir);
+            }
+        }
+    }
+
+    public static void makePropertyCypher(String port, String scaleFactor, String targetDirPrefix, String resourceDir) {
+        String uri = "bolt://localhost:" + port;
+        FilePaths filePaths = new FilePaths(resourceDir, scaleFactor);
+        GraphEstimator.readGlogue(uri, filePaths.getLevel1Path(), filePaths.getLevel2Path(),
+                filePaths.getLevel3Path(), filePaths.getSparseRatioPath());
+
+        // 确保目标目录存在
+        File targetDirectory = new File(targetDirPrefix);
+        if (!targetDirectory.exists()) {
+            targetDirectory.mkdirs();
+        }
+
+        GetDBHitService.loadDbHits("csv/Per_dbhits_sf" + scaleFactor + ".csv");
+        String sourceDir = resourceDir + "/DifferentPropertyGraph";
+
+        // 在每个目标目录下创建 Optimized 和 NotOptimized 文件夹
+        File OptimizedDir = new File(targetDirPrefix, "CypherOptimized");
+        File notOptimizedDir = new File(targetDirPrefix, "Cypher");
+        if (!OptimizedDir.exists()) OptimizedDir.mkdirs();
+        if (!notOptimizedDir.exists()) notOptimizedDir.mkdirs();
+
+        // 遍历源目录下的所有文件
+        File[] files = new File(sourceDir).listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isFile()) {
+                    try {
+                        String filePath = file.getPath();
+                        System.out.println("正在执行 " + filePath);
+                        QueryGraphParser QueryGraphParser = new QueryGraphParser();
+                        GraphData graphData = QueryGraphParser.GetQueryGraph(filePath);
+
+                        // 调用 generateExecutionPlan 方法
+                        AbstractQueryPlanOptimizer.clear();
+                        QueryPlanToCypher.generateExecutionPlan(graphData, 3);
+
+                        // 调用普通Cypher生成
+                        String cypher = GraphDataToCypher.generateCypherQuery(filePath);
+                        String cypherPath = Paths.get(notOptimizedDir.getPath(), file.getName()).toString();
+                        try (FileWriter writer = new FileWriter(cypherPath)) {
+                            writer.write(cypher);
+                        }
+                        System.out.println("生成并存储Cypher查询: " + cypherPath);
+
+                        // 调用优化Cypher生成
+                        String withCypher = QueryPlanToCypher.generateCypherQuery(graphData);
+                        String withCypherPath = Paths.get(OptimizedDir.getPath(), file.getName()).toString();
+                        try (FileWriter writer = new FileWriter(withCypherPath)) {
+                            writer.write(withCypher);
+                        }
+                        System.out.println("生成并存储WithCypher查询: " + withCypherPath);
+                    } catch (IOException e) {
+                        System.err.println("处理文件失败: " + file.getName());
+                        e.printStackTrace();
+                    }
+                }
+            }
+        } else {
+            System.err.println("源目录未找到或为空: " + sourceDir);
+        }
+
+
+        // 在每个目标目录下创建 Optimized 和 NotOptimized 文件夹
+        File withOptimizedDir = new File(targetDirPrefix, "SQLOptimized");
+        notOptimizedDir = new File(targetDirPrefix, "SQL");
+        if (!withOptimizedDir.exists()) withOptimizedDir.mkdirs();
+        if (!notOptimizedDir.exists()) notOptimizedDir.mkdirs();
+
+        files = new File(sourceDir).listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isFile()) {
+                    try {
+                        String filePath = file.getPath();
+                        System.out.println("正在执行 " + filePath);
+                        QueryGraphParser QueryGraphParser = new QueryGraphParser();
+                        GraphData graphData = QueryGraphParser.GetQueryGraph(filePath);
+
+                        // 调用 generateExecutionPlan 方法并记录时间
+                        AbstractQueryPlanOptimizer.clear();
+                        GenerateSQL.generateExecutionPlan(graphData, 1);
+
+                        // 调用普通SQL生成
+                        String sql = GenerateSQL.generateSQLQuery(graphData);
+                        String sqlPath = Paths.get(notOptimizedDir.getPath(), file.getName()).toString();
+                        try (FileWriter writer = new FileWriter(sqlPath)) {
+                            writer.write(sql);
+                        }
+                        System.out.println("生成并存储SQL查询: " + sqlPath);
+
+                        // 调用WithSQL生成
+                        String withSQL = GenerateSQL.generateWithSQLQuery(graphData);
+                        String withSQLPath = Paths.get(withOptimizedDir.getPath(), file.getName()).toString();
+                        try (FileWriter writer = new FileWriter(withSQLPath)) {
+                            writer.write(withSQL);
+                        }
+                        System.out.println("生成并存储WithSQL查询: " + withSQLPath);
+                    } catch (IOException e) {
+                        System.err.println("处理文件失败: " + file.getName());
+                        e.printStackTrace();
+                    }
+                }
+            }
+        } else {
+            System.err.println("源目录未找到或为空: " + sourceDir);
+        }
+    }
+}

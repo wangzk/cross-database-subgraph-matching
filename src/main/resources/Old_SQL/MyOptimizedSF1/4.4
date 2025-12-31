@@ -1,0 +1,21 @@
+WITH newV1 AS (
+SELECT vcomment.id AS vcommentid
+FROM Comment vcomment
+WHERE vcomment.creationDate <1278732777),
+newV2 AS (
+SELECT vpost.id AS vpostid, newV1.vcommentid AS vcommentid, eb
+FROM newV1, Post vpost, Comment_root_Post eb
+WHERE eb.Commentid=newV1.vcommentid and eb.Postid=vpost.id ),
+newV3 AS (
+SELECT vforum1.id AS vforum1id, newV2.vpostid AS vpostid, newV2.vcommentid AS vcommentid, ea, newV2.eb AS eb
+FROM newV2, Forum vforum1, Forum_containerOf_Post ea
+WHERE ea.Forumid=vforum1.id and ea.Postid=newV2.vpostid ),
+newV4 AS (
+SELECT newV3.vforum1id AS vforum1id, newV3.vpostid AS vpostid, vperson.id AS vpersonid, newV3.vcommentid AS vcommentid, newV3.ea AS ea, newV3.eb AS eb, ec
+FROM newV3, Person vperson, Comment_hasCreator_Person ec
+WHERE ec.Commentid=newV3.vcommentid and ec.Personid=vperson.id  and vperson.creationDate <1353022320),
+newV5 AS (
+SELECT newV4.vforum1id AS vforum1id, vforum2.id AS vforum2id, newV4.vpostid AS vpostid, newV4.vpersonid AS vpersonid, newV4.vcommentid AS vcommentid, newV4.ea AS ea, newV4.eb AS eb, newV4.ec AS ec, ed
+FROM newV4, Forum vforum2, Forum_hasMember_Person ed
+WHERE ed.Forumid=vforum2.id and ed.Personid=newV4.vpersonid )
+SELECT count(*) FROM newV5;

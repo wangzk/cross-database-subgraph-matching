@@ -1,0 +1,57 @@
+WITH newV1 AS (
+SELECT vtag.id AS vtagid
+FROM Tag vtag
+WHERE vtag.name ='Kissin_U'),
+newV2 AS (
+SELECT vcomment.id AS vcommentid, newV1.vtagid AS vtagid, e12
+FROM newV1, Comment vcomment, Comment_hasTag_Tag e12
+WHERE e12.Commentid=vcomment.id and e12.Tagid=newV1.vtagid ),
+newV3 AS (
+SELECT newV2.vcommentid AS vcommentid, newV2.vtagid AS vtagid, vmessage2.creationDate AS vmessage2creationDate, vmessage2.id AS vmessage2id, newV2.e12 AS e12, e8
+FROM newV2, Comment vmessage2, Comment_replyOf_Comment e8
+WHERE e8.Comment1id=newV2.vcommentid and e8.Comment2id=vmessage2.id ),
+newV4 AS (
+SELECT newV3.vcommentid AS vcommentid, newV3.vtagid AS vtagid, newV3.vmessage2creationDate AS vmessage2creationDate, newV3.vmessage2id AS vmessage2id, newV3.e12 AS e12, e13, newV3.e8 AS e8
+FROM newV3, Comment_hasTag_Tag e13
+WHERE e13.Commentid=newV3.vmessage2id and e13.Tagid=newV3.vtagid ),
+newV5 AS (
+SELECT vperson2.id AS vperson2id, newV4.vcommentid AS vcommentid, newV4.vtagid AS vtagid, newV4.vmessage2creationDate AS vmessage2creationDate, newV4.vmessage2id AS vmessage2id, newV4.e12 AS e12, newV4.e13 AS e13, e6, newV4.e8 AS e8
+FROM newV4, Person vperson2, Comment_hasCreator_Person e6
+WHERE e6.Commentid=newV4.vcommentid and e6.Personid=vperson2.id ),
+newV6 AS (
+SELECT newV5.vperson2id AS vperson2id, newV5.vcommentid AS vcommentid, newV5.vtagid AS vtagid, newV5.vmessage2creationDate AS vmessage2creationDate, newV5.vmessage2id AS vmessage2id, vmessage1.creationDate AS vmessage1creationDate, vmessage1.id AS vmessage1id, e11, newV5.e12 AS e12, newV5.e13 AS e13, newV5.e6 AS e6, newV5.e8 AS e8
+FROM newV5, Comment vmessage1, Comment_hasTag_Tag e11
+WHERE e11.Commentid=vmessage1.id and e11.Tagid=newV5.vtagid  and newV5.vmessage2creationDate>(vmessage1.creationDate+1036800)),
+newV7 AS (
+SELECT newV6.vperson2id AS vperson2id, newV6.vcommentid AS vcommentid, newV6.vtagid AS vtagid, newV6.vmessage2creationDate AS vmessage2creationDate, newV6.vmessage2id AS vmessage2id, newV6.vmessage1creationDate AS vmessage1creationDate, newV6.vmessage1id AS vmessage1id, vpost1.id AS vpost1id, newV6.e11 AS e11, newV6.e12 AS e12, newV6.e13 AS e13, e2, newV6.e6 AS e6, newV6.e8 AS e8
+FROM newV6, Post vpost1, Comment_root_Post e2
+WHERE e2.Commentid=newV6.vmessage1id and e2.Postid=vpost1.id ),
+newV8 AS (
+SELECT vforum1.id AS vforum1id, newV7.vperson2id AS vperson2id, newV7.vcommentid AS vcommentid, newV7.vtagid AS vtagid, newV7.vmessage2creationDate AS vmessage2creationDate, newV7.vmessage2id AS vmessage2id, newV7.vmessage1creationDate AS vmessage1creationDate, newV7.vmessage1id AS vmessage1id, newV7.vpost1id AS vpost1id, newV7.e11 AS e11, newV7.e12 AS e12, newV7.e13 AS e13, newV7.e2 AS e2, e3, newV7.e6 AS e6, newV7.e8 AS e8
+FROM newV7, Forum vforum1, Forum_containerOf_Post e3
+WHERE e3.Forumid=vforum1.id and e3.Postid=newV7.vpost1id ),
+newV9 AS (
+SELECT newV8.vforum1id AS vforum1id, newV8.vperson2id AS vperson2id, newV8.vcommentid AS vcommentid, newV8.vtagid AS vtagid, newV8.vmessage2creationDate AS vmessage2creationDate, newV8.vmessage2id AS vmessage2id, newV8.vmessage1creationDate AS vmessage1creationDate, newV8.vmessage1id AS vmessage1id, newV8.vpost1id AS vpost1id, newV8.e11 AS e11, newV8.e12 AS e12, newV8.e13 AS e13, newV8.e2 AS e2, newV8.e3 AS e3, e4, newV8.e6 AS e6, newV8.e8 AS e8
+FROM newV8, Forum_hasMember_Person e4
+WHERE e4.Forumid=newV8.vforum1id and e4.Personid=newV8.vperson2id ),
+newV10 AS (
+SELECT newV9.vforum1id AS vforum1id, vperson3.id AS vperson3id, newV9.vperson2id AS vperson2id, newV9.vcommentid AS vcommentid, newV9.vtagid AS vtagid, newV9.vmessage2creationDate AS vmessage2creationDate, newV9.vmessage2id AS vmessage2id, newV9.vmessage1creationDate AS vmessage1creationDate, newV9.vmessage1id AS vmessage1id, newV9.vpost1id AS vpost1id, newV9.e11 AS e11, newV9.e12 AS e12, newV9.e13 AS e13, newV9.e2 AS e2, newV9.e3 AS e3, newV9.e4 AS e4, newV9.e6 AS e6, e7, newV9.e8 AS e8
+FROM newV9, Person vperson3, Comment_hasCreator_Person e7
+WHERE e7.Commentid=newV9.vmessage2id and e7.Personid=vperson3.id ),
+newV11 AS (
+SELECT newV10.vforum1id AS vforum1id, newV10.vperson3id AS vperson3id, newV10.vperson2id AS vperson2id, newV10.vcommentid AS vcommentid, newV10.vtagid AS vtagid, newV10.vmessage2creationDate AS vmessage2creationDate, newV10.vmessage2id AS vmessage2id, newV10.vmessage1creationDate AS vmessage1creationDate, newV10.vmessage1id AS vmessage1id, newV10.vpost1id AS vpost1id, newV10.e11 AS e11, newV10.e12 AS e12, newV10.e13 AS e13, newV10.e2 AS e2, newV10.e3 AS e3, newV10.e4 AS e4, e5, newV10.e6 AS e6, newV10.e7 AS e7, newV10.e8 AS e8
+FROM newV10, Forum_hasMember_Person e5
+WHERE e5.Forumid=newV10.vforum1id and e5.Personid=newV10.vperson3id ),
+newV12 AS (
+SELECT newV11.vforum1id AS vforum1id, newV11.vperson3id AS vperson3id, newV11.vperson2id AS vperson2id, vperson1.id AS vperson1id, newV11.vcommentid AS vcommentid, newV11.vtagid AS vtagid, newV11.vmessage2creationDate AS vmessage2creationDate, newV11.vmessage2id AS vmessage2id, newV11.vmessage1creationDate AS vmessage1creationDate, newV11.vmessage1id AS vmessage1id, newV11.vpost1id AS vpost1id, newV11.e11 AS e11, newV11.e12 AS e12, e1, newV11.e13 AS e13, newV11.e2 AS e2, newV11.e3 AS e3, newV11.e4 AS e4, newV11.e5 AS e5, newV11.e6 AS e6, newV11.e7 AS e7, newV11.e8 AS e8
+FROM newV11, Person vperson1, Comment_hasCreator_Person e1
+WHERE e1.Commentid=newV11.vmessage1id and e1.Personid=vperson1.id ),
+newV13 AS (
+SELECT newV12.vforum1id AS vforum1id, newV12.vperson3id AS vperson3id, newV12.vperson2id AS vperson2id, newV12.vperson1id AS vperson1id, newV12.vcommentid AS vcommentid, newV12.vtagid AS vtagid, vpost2.id AS vpost2id, newV12.vmessage2creationDate AS vmessage2creationDate, newV12.vmessage2id AS vmessage2id, newV12.vmessage1creationDate AS vmessage1creationDate, newV12.vmessage1id AS vmessage1id, newV12.vpost1id AS vpost1id, newV12.e11 AS e11, newV12.e12 AS e12, newV12.e1 AS e1, newV12.e13 AS e13, newV12.e2 AS e2, newV12.e3 AS e3, newV12.e4 AS e4, newV12.e5 AS e5, newV12.e6 AS e6, newV12.e7 AS e7, newV12.e8 AS e8, e9
+FROM newV12, Post vpost2, Comment_root_Post e9
+WHERE e9.Commentid=newV12.vmessage2id and e9.Postid=vpost2.id ),
+newV14 AS (
+SELECT newV13.vforum1id AS vforum1id, newV13.vperson3id AS vperson3id, vforum2.id AS vforum2id, newV13.vperson2id AS vperson2id, newV13.vperson1id AS vperson1id, newV13.vcommentid AS vcommentid, newV13.vtagid AS vtagid, newV13.vpost2id AS vpost2id, newV13.vmessage2creationDate AS vmessage2creationDate, newV13.vmessage2id AS vmessage2id, newV13.vmessage1creationDate AS vmessage1creationDate, newV13.vmessage1id AS vmessage1id, newV13.vpost1id AS vpost1id, newV13.e11 AS e11, newV13.e12 AS e12, newV13.e13 AS e13, newV13.e1 AS e1, newV13.e2 AS e2, newV13.e3 AS e3, newV13.e4 AS e4, newV13.e5 AS e5, newV13.e6 AS e6, newV13.e7 AS e7, newV13.e8 AS e8, newV13.e9 AS e9, e10
+FROM newV13, Forum vforum2, Forum_containerOf_Post e10
+WHERE e10.Forumid=vforum2.id and e10.Postid=newV13.vpost2id  and e11<>e12 and e11<>e13 and e12<>e13 and e1<>e6 and e1<>e7 and e2<>e9 and e3<>e10 and e4<>e5 and e6<>e7)
+SELECT count(*) FROM newV14;

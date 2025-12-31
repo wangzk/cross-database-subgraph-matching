@@ -1,0 +1,25 @@
+WITH newV1 AS (
+SELECT vtagClass.id AS vtagClassid
+FROM TagClass vtagClass
+WHERE vtagClass.name ='Monarch'),
+newV2 AS (
+SELECT newV1.vtagClassid AS vtagClassid, vtag.id AS vtagid, eg
+FROM newV1, Tag vtag, Tag_hasType_TagClass eg
+WHERE eg.Tagid=vtag.id and eg.TagClassid=newV1.vtagClassid ),
+newV3 AS (
+SELECT newV2.vtagClassid AS vtagClassid, newV2.vtagid AS vtagid, vmessage.id AS vmessageid, ef, newV2.eg AS eg
+FROM newV2, Comment vmessage, Comment_hasTag_Tag ef
+WHERE ef.Commentid=vmessage.id and ef.Tagid=newV2.vtagid ),
+newV4 AS (
+SELECT vpost.id AS vpostid, newV3.vtagClassid AS vtagClassid, newV3.vtagid AS vtagid, newV3.vmessageid AS vmessageid, ee, newV3.ef AS ef, newV3.eg AS eg
+FROM newV3, Post vpost, Comment_root_Post ee
+WHERE ee.Commentid=newV3.vmessageid and ee.Postid=vpost.id ),
+newV5 AS (
+SELECT vforum.id AS vforumid, newV4.vpostid AS vpostid, newV4.vtagClassid AS vtagClassid, newV4.vtagid AS vtagid, newV4.vmessageid AS vmessageid, ed, newV4.ee AS ee, newV4.ef AS ef, newV4.eg AS eg
+FROM newV4, Forum vforum, Forum_containerOf_Post ed
+WHERE ed.Forumid=vforum.id and ed.Postid=newV4.vpostid ),
+newV6 AS (
+SELECT newV5.vforumid AS vforumid, vcountry.id AS vcountryid, newV5.vpostid AS vpostid, newV5.vtagClassid AS vtagClassid, vcity.id AS vcityid, vperson.id AS vpersonid, newV5.vtagid AS vtagid, newV5.vmessageid AS vmessageid, ea, eb, ec, newV5.ed AS ed, newV5.ee AS ee, newV5.ef AS ef, newV5.eg AS eg
+FROM newV5, Country vcountry, City vcity, Person vperson, City_isPartOf_Country ea, Person_isLocatedIn_City eb, Forum_hasModerator_Person ec
+WHERE ea.Cityid=vcity.id and ea.Countryid=vcountry.id and eb.Personid=vperson.id and eb.Cityid=vcity.id and ec.Forumid=newV5.vforumid and ec.Personid=vperson.id  and vcountry.name ='China')
+SELECT count(*) FROM newV6;

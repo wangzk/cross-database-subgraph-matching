@@ -1,0 +1,7 @@
+MATCH
+  (country1:Country {name: 'Germany'})<-[:City_isPartOf_Country]-(city1:City)<-[:Person_isLocatedIn_City]-(person1:Person),
+  (country2:Country {name: 'Japan'})<-[:City_isPartOf_Country]-(city2:City)<-[:Person_isLocatedIn_City]-(person2:Person),
+  (person1)-[:Person_knows_Person]-(person2)
+WITH person1, person2, city1
+MATCH (person1)-[:Person_likes_Comment]->(m:Comment)-[:Comment_hasCreator_Person]->(person2)
+RETURN count(*) AS count

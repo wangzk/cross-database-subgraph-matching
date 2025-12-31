@@ -1,0 +1,19 @@
+SELECT count(*)
+  FROM
+       Person au
+       LEFT JOIN Comment_hasCreator_Person
+              ON au.creationDate <1350136898
+              AND au.id = Comment_hasCreator_Person.PersonId
+            JOIN Comment ON Comment.creationDate<1275030113
+            AND Comment.id = Comment_hasCreator_Person.CommentId
+            JOIN Comment_root_Post ON Comment_root_Post.CommentId = Comment.id
+            JOIN Post ON Comment_root_Post.PostId = Post.id
+            JOIN Forum_containerOf_Post ON Forum_containerOf_Post.PostId = Post.id
+            JOIN Forum ON Forum_containerOf_Post.ForumId = Forum.id
+            JOIN (SELECT Forum_hasMember_Person.PersonId as personid
+                FROM Forum
+                INNER JOIN Forum_hasMember_Person
+                        ON Forum_hasMember_Person.ForumId = Forum.id
+               ) AS path
+            ON au.id = path.personid
+;

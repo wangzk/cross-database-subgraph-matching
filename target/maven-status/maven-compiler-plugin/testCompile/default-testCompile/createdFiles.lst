@@ -1,0 +1,5 @@
+test/SplitGraphByVertexTest.class
+test/GraphDataTest.class
+test/SQLTest.class
+test/QueryPlanTest.class
+test/EstimatorTest.class

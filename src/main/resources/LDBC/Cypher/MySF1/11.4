@@ -1,0 +1,14 @@
+MATCH (a:Person)-[:Person_isLocatedIn_City]->(:City)-[e1:City_isPartOf_Country]->(country:Country {name: 'India'}),
+      (a)-[k1:Person_knows_Person]-(b:Person)
+WHERE a.id < b.id
+  AND a.creationDate <1264781852 AND b.creationDate <1353022320 AND b.birthday <630633600
+WITH DISTINCT country, a, b, e1
+MATCH (b)-[:Person_isLocatedIn_City]->(:City)-[e2:City_isPartOf_Country]->(country)
+WITH DISTINCT country, a, b, e1, e2
+MATCH (b)-[k2:Person_knows_Person]-(c:Person),
+      (c)-[:Person_isLocatedIn_City]->(:City)-[e3:City_isPartOf_Country]->(country)
+WHERE b.id < c.id
+WITH DISTINCT a, b, c, e1, e2, e3
+MATCH (c)-[k3:Person_knows_Person]-(a)
+WHERE e1<>e2 AND e2<>e3 AND e1<>e3
+RETURN count(*) AS count

@@ -1,0 +1,5 @@
+MATCH (vcity: City)-[ea:City_isPartOf_Country]->(vcountry: Country), (vperson: Person)-[eb:Person_isLocatedIn_City]->(vcity: City), (vforum: Forum)-[ec:Forum_hasModerator_Person]->(vperson: Person), (vforum: Forum)-[ed:Forum_containerOf_Post]->(vpost: Post), (vmessage: Comment)-[ee:Comment_root_Post]->(vpost: Post), (vmessage: Comment)-[ef:Comment_hasTag_Tag]->(vtag: Tag), (vtag: Tag)-[eg:Tag_hasType_TagClass]->(vtagClass: TagClass)
+USING SCAN vcountry:Country USING SCAN vtagClass:TagClass USING JOIN ON vforum  WHERE vcountry.name ='China' AND vtagClass.name ='Philosopher'
+WITH DISTINCT vforum, vcountry, vpost, vtagClass, vcity, vperson, vtag, vmessage, ea, eb, ec, ed, ee, ef, eg
+
+RETURN count(*) AS count

@@ -1,0 +1,8 @@
+MATCH
+  (:Country)<-[:City_isPartOf_Country]-(:City)<-[:Person_isLocatedIn_City]-
+  (person:Person)<-[:Forum_hasModerator_Person]-(forum:Forum)-[:Forum_containerOf_Post]->
+  (post:Post)<-[:Comment_root_Post]-(message:Comment)-[:Comment_hasTag_Tag]->
+  (:Tag)-[:Tag_hasType_TagClass]->(:TagClass)
+WHERE person.creationDate <1350249148 AND message.creationDate <1275011357
+RETURN
+  count(*) AS count

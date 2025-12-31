@@ -1,0 +1,33 @@
+WITH newV1 AS (
+SELECT vmessage.id AS vmessageid
+FROM Comment vmessage
+WHERE vmessage.creationDate <1278757760),
+newV2 AS (
+SELECT vperson1.id AS vperson1id, newV1.vmessageid AS vmessageid, e6
+FROM newV1, Person vperson1, Person_likes_Comment e6
+WHERE e6.Personid=vperson1.id and e6.Commentid=newV1.vmessageid ),
+newV3 AS (
+SELECT vperson2.id AS vperson2id, newV2.vperson1id AS vperson1id, newV2.vmessageid AS vmessageid, newV2.e6 AS e6, e7
+FROM newV2, Person vperson2, Comment_hasCreator_Person e7
+WHERE e7.Commentid=newV2.vmessageid and e7.Personid=vperson2.id  and vperson2.creationDate <1352564900),
+newV4 AS (
+SELECT newV3.vperson2id AS vperson2id, newV3.vperson1id AS vperson1id, newV3.vmessageid AS vmessageid, e3, newV3.e6 AS e6, newV3.e7 AS e7
+FROM newV3, undirected_Person_knows_Person e3
+WHERE e3.Person1id=newV3.vperson2id and e3.Person2id=newV3.vperson1id ),
+newV5 AS (
+SELECT newV4.vperson2id AS vperson2id, newV4.vperson1id AS vperson1id, vcity2.id AS vcity2id, newV4.vmessageid AS vmessageid, newV4.e3 AS e3, e4, newV4.e6 AS e6, newV4.e7 AS e7
+FROM newV4, City vcity2, Person_isLocatedIn_City e4
+WHERE e4.Personid=newV4.vperson2id and e4.Cityid=vcity2.id ),
+newV6 AS (
+SELECT newV5.vperson2id AS vperson2id, newV5.vperson1id AS vperson1id, newV5.vcity2id AS vcity2id, newV5.vmessageid AS vmessageid, vcountry2.id AS vcountry2id, newV5.e3 AS e3, newV5.e4 AS e4, e5, newV5.e6 AS e6, newV5.e7 AS e7
+FROM newV5, Country vcountry2, City_isPartOf_Country e5
+WHERE e5.Cityid=newV5.vcity2id and e5.Countryid=vcountry2.id ),
+newV7 AS (
+SELECT vcity1.id AS vcity1id, newV6.vperson2id AS vperson2id, newV6.vperson1id AS vperson1id, newV6.vcity2id AS vcity2id, newV6.vmessageid AS vmessageid, newV6.vcountry2id AS vcountry2id, e2, newV6.e3 AS e3, newV6.e4 AS e4, newV6.e5 AS e5, newV6.e6 AS e6, newV6.e7 AS e7
+FROM newV6, City vcity1, Person_isLocatedIn_City e2
+WHERE e2.Personid=newV6.vperson1id and e2.Cityid=vcity1.id ),
+newV8 AS (
+SELECT newV7.vcity1id AS vcity1id, newV7.vperson2id AS vperson2id, newV7.vperson1id AS vperson1id, newV7.vcity2id AS vcity2id, vcountry1.id AS vcountry1id, newV7.vmessageid AS vmessageid, newV7.vcountry2id AS vcountry2id, e1, newV7.e2 AS e2, newV7.e3 AS e3, newV7.e4 AS e4, newV7.e5 AS e5, newV7.e6 AS e6, newV7.e7 AS e7
+FROM newV7, Country vcountry1, City_isPartOf_Country e1
+WHERE e1.Cityid=newV7.vcity1id and e1.Countryid=vcountry1.id  and e1<>e5 and e2<>e4)
+SELECT count(*) FROM newV8;

@@ -1,0 +1,11 @@
+MATCH
+  (tag:Tag),
+  (person1:Person)<-[:Comment_hasCreator_Person]-(message1:Comment)-[:Comment_root_Post]->(post1:Post)<-[:Forum_containerOf_Post]-(forum1:Forum),
+  (message1)-[:Comment_hasTag_Tag]->(tag),
+  (forum1)<-[:Forum_hasMember_Person]->(person2:Person)<-[:Comment_hasCreator_Person]-(comment:Comment)-[:Comment_hasTag_Tag]->(tag),
+  (forum1)<-[:Forum_hasMember_Person]->(person3:Person)<-[:Comment_hasCreator_Person]-(message2:Comment),
+  (comment)-[:Comment_replyOf_Comment]->(message2)-[:Comment_root_Post]->(post2:Post)<-[:Forum_containerOf_Post]-(forum2:Forum)
+WHERE message2.creationDate <1278402494 AND person1.birthday <628473600
+MATCH (comment)-[:Comment_hasTag_Tag]->(tag)
+MATCH (message2)-[:Comment_hasTag_Tag]->(tag)
+RETURN count(*) AS count

@@ -1,0 +1,31 @@
+WITH PersonPairCandidates AS (
+    SELECT Person1.id AS Person1Id
+         , Person2.id AS Person2Id
+      FROM Country Country1
+      JOIN City_isPartOf_Country e2 ON e2.Countryid = Country1.id
+      JOIN City City1
+        ON City1.id = e2.Cityid
+      JOIN Person_isLocatedIn_City e1 ON e1.Cityid = City1.id
+      JOIN Person Person1
+        ON Person1.id = e1.Personid
+      JOIN undirected_Person_knows_Person
+        ON undirected_Person_knows_Person.Person1Id = Person1.id
+      JOIN Person Person2
+        ON Person2.creationDate<1350249148
+        AND Person2.id = undirected_Person_knows_Person.Person2Id
+      JOIN Person_isLocatedIn_City e3 ON e3<>e1
+      AND e3.Personid = Person2.id
+      JOIN City City2
+        ON e3.CityId = City2.id
+      JOIN City_isPartOf_Country e4 ON e4<>e2
+      AND e4.CityId = City2.id
+      JOIN Country Country2
+        ON Country2.id = e4.CountryId
+)
+SELECT count(*) FROM
+Comment m, Person_likes_Comment l, PersonPairCandidates, Comment_hasCreator_Person
+WHERE m.creationDate<1275011357
+AND PersonPairCandidates.Person2Id = Comment_hasCreator_Person.PersonId
+AND Comment_hasCreator_Person.Commentid = m.id
+AND m.id = l.CommentId AND l.PersonId = PersonPairCandidates.Person1Id
+;

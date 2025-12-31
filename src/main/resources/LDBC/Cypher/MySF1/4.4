@@ -1,0 +1,5 @@
+MATCH (topForum1:Forum)-[:Forum_containerOf_Post]->(post:Post)<-[:Comment_root_Post]-(message:Comment)-[:Comment_hasCreator_Person]->
+(person:Person)<-[:Forum_hasMember_Person]-(topForum2:Forum)
+WHERE message.creationDate <1278732777 AND person.creationDate <1353022320
+RETURN
+  count(*) AS count

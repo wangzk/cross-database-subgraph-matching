@@ -1,0 +1,7 @@
+MATCH
+  (:Country {name: 'India'})<-[:City_isPartOf_Country]-(:City)<-[:Person_isLocatedIn_City]-
+  (person:Person)<-[:Forum_hasModerator_Person]-(forum:Forum)-[:Forum_containerOf_Post]->
+  (post:Post)<-[:Comment_root_Post]-(message:Comment)-[:Comment_hasTag_Tag]->
+  (:Tag)-[:Tag_hasType_TagClass]->(:TagClass {name: 'President'})
+RETURN
+  count(*) AS count
