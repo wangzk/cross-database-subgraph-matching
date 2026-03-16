@@ -1,3 +1,0 @@
-MATCH (vforum1: Forum)-[ea:Forum_containerOf_Post]->(vpost: Post), (vcomment: Comment)-[eb:Comment_root_Post]->(vpost: Post), (vcomment: Comment)-[ec:Comment_hasCreator_Person]->(vperson: Person), (vforum2: Forum)-[ed:Forum_hasMember_Person]->(vperson: Person)
-USING SCAN vcomment:Comment  WHERE vcomment.creationDate <1278402494 AND vperson.creationDate <1352410674
-RETURN count(*) AS count

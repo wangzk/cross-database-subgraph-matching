@@ -1,9 +1,0 @@
-MATCH (vcity1: City)-[e1:City_isPartOf_Country]->(vcountry: Country), (vcity3: City)-[e3:City_isPartOf_Country]->(vcountry: Country), (vperson1: Person)-[e4:Person_isLocatedIn_City]->(vcity1: City), (vperson3: Person)-[e6:Person_isLocatedIn_City]->(vcity3: City), (vperson1: Person)-[e9:Person_knows_Person]-(vperson3: Person)
-USING SCAN vcountry:Country USING JOIN ON vcountry USING JOIN ON vperson3  WHERE vcountry.name ='India' AND vperson1.creationDate <1266440998
-WITH DISTINCT vcountry, vperson3, vcity1, vperson1, vcity3, e1, e3, e4, e6, e9
-MATCH (vcity2: City)-[e2:City_isPartOf_Country]->(vcountry: Country), (vperson2: Person)-[e5:Person_isLocatedIn_City]->(vcity2: City), (vperson1: Person)-[e7:Person_knows_Person]-(vperson2: Person) WHERE vperson1.id <vperson2.id AND vperson2.creationDate <1352410674 AND vperson2.birthday <629683200 AND vperson2.id <vperson3.id
-WITH DISTINCT vcountry, vperson3, vcity1, vperson2, vcity2, vperson1, vcity3, e1, e2, e3, e4, e5, e6, e7, e9
-MATCH (vperson2: Person)-[e8:Person_knows_Person]-(vperson3: Person)
-WITH DISTINCT vcountry, vperson3, vcity1, vperson2, vcity2, vperson1, vcity3, e1, e2, e3, e4, e5, e6, e7, e8, e9
-WHERE e1<>e2 AND e1<>e3 AND e2<>e3 AND e4<>e5 AND e4<>e6 AND e5<>e6 AND e7<>e8 AND e7<>e9 AND e8<>e9
-RETURN count(*) AS count

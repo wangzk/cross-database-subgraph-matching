@@ -1,9 +1,0 @@
-MATCH (vcity: City)-[ea:City_isPartOf_Country]->(vcountry: Country), (vperson: Person)-[eb:Person_isLocatedIn_City]->(vcity: City), (vforum: Forum)-[ec:Forum_hasModerator_Person]->(vperson: Person), (vforum: Forum)-[ed:Forum_containerOf_Post]->(vpost: Post), (vmessage: Comment)-[ee:Comment_root_Post]->(vpost: Post)
-USING SCAN vcountry:Country USING SCAN vmessage:Comment USING JOIN ON vcity  WHERE vmessage.creationDate <1278402494 AND vperson.creationDate <1353909635
-WITH DISTINCT vforum, vcountry, vpost, vcity, vperson, vmessage, ea, eb, ec, ed, ee
-MATCH (vmessage: Comment)-[ef:Comment_hasTag_Tag]->(vtag: Tag)
-WITH DISTINCT vforum, vcountry, vpost, vcity, vperson, vtag, vmessage, ea, eb, ec, ed, ee, ef
-MATCH (vtag: Tag)-[eg:Tag_hasType_TagClass]->(vtagClass: TagClass)
-WITH DISTINCT vforum, vcountry, vpost, vtagClass, vcity, vperson, vtag, vmessage, ea, eb, ec, ed, ee, ef, eg
-
-RETURN count(*) AS count
