@@ -1,6 +1,9 @@
 package zyt.study.planoptimizer.runquery;
 
 import lombok.Data;
+import zyt.study.planoptimizer.config.DataGraphConfig;
+
+import java.io.IOException;
 
 @Data
 public class FilePaths {
@@ -8,12 +11,13 @@ public class FilePaths {
     private String level2Path;
     private String level3Path;
     private String sparseRatioPath;
+    private DataGraphConfig config;
 
-    public FilePaths(String resourceDir, String scaleFactor) {
-        // 设置文件路径 output_sf10_level1
-        level1Path = resourceDir + "/output_sf" + scaleFactor + "_level1.csv";
-        level2Path = resourceDir + "/output_sf" + scaleFactor + "_level2.csv";
-        level3Path = resourceDir + "/output_sf" + scaleFactor + "_level3.csv";
-        sparseRatioPath = resourceDir + "/SF" + scaleFactor + "_SparseRatio.csv";
+    public FilePaths(String configPath, String scaleFactor) throws IOException {
+        config = new DataGraphConfig(configPath + "/run-config.properties");
+        level1Path = config.getLevel1Path(scaleFactor);
+        level2Path = config.getLevel2Path(scaleFactor);
+        level3Path = config.getLevel3Path(scaleFactor);
+        sparseRatioPath = config.getSparseRatioPath(scaleFactor);
     }
 }

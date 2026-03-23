@@ -13,21 +13,24 @@ import zyt.study.planoptimizer.estimateSubgraph.GraphEstimator;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
 public class QueryExecutor {
 
     public static void executeQuery(String queryGraphPath, String port, String scaleFactor,
-                                    int SQLJoinCost, int CypherJoinCost) {
+                                    int SQLJoinCost, int CypherJoinCost, String outputDir, String confPath) {
         try {
+            Path outputPath = Paths.get(outputDir).toAbsolutePath().normalize();
+            Files.createDirectories(outputPath);
             // 解析查询图
             QueryGraphParser queryGraphParser = new QueryGraphParser();
             GraphData graphData = queryGraphParser.GetQueryGraph(queryGraphPath);
 
             // 读取 Glogue 数据
             String neo4jUrl = "bolt://localhost:" + port;
-            String resourceDir = "/d1/import_gopt_raw_data/scripts/build_glogue/glogue";
-            FilePaths filePaths = new FilePaths(resourceDir, scaleFactor);
+            FilePaths filePaths = new FilePaths(confPath, scaleFactor);
             GraphEstimator.readGlogue(neo4jUrl, filePaths.getLevel1Path(), filePaths.getLevel2Path(),
                     filePaths.getLevel3Path(), filePaths.getSparseRatioPath());
 
@@ -36,36 +39,56 @@ public class QueryExecutor {
             GenerateSQL.generateExecutionPlan(graphData, SQLJoinCost);
             long endTime = System.nanoTime();
             long durationInMillis = (endTime - startTime) / 1_000_000;
-            System.out.println("执行计划计算时间: " + durationInMillis + " 毫秒");
+            long sqlPlanMs = durationInMillis;
 
             // 获取并打印查询计划树节点
             QueryPlanTreeNode queryPlanTreeNode = AbstractQueryPlanOptimizer.glogue.get(graphData);
-            queryPlanTreeNode.printPostOrder(queryPlanTreeNode);
+            Double sqlPlanCost = queryPlanTreeNode == null ? null : AbstractQueryPlanOptimizer.planCostMap.get(queryPlanTreeNode);
 
-            System.out.println("WithSQL:\n" + GenerateSQL.generateWithSQLQuery(graphData));
-            System.out.println("LeadingSQL:\n" + GenerateSQL.generateLeadingSQLQuery(graphData));
+            String withSql = GenerateSQL.generateWithSQLQuery(graphData);
+            String leadingSql = GenerateSQL.generateLeadingSQLQuery(graphData);
+            writeText(outputPath.resolve("with_optimized.sql"), withSql);
+            writeText(outputPath.resolve("leading.sql"), leadingSql);
 
-            System.out.println("\n计算Neo4j执行计划\n");
             GetDBHitService.loadDbHits("csv/Per_dbhits_sf" + scaleFactor + ".csv");
             AbstractQueryPlanOptimizer.clear();
             startTime = System.currentTimeMillis();
             QueryPlanToCypher.generateExecutionPlan(graphData, CypherJoinCost);
             endTime = System.currentTimeMillis();
             durationInMillis = (endTime - startTime) / 1_000_000;
-            System.out.println("执行计划计算时间: " + durationInMillis + " 毫秒");
+            long cypherPlanMs = durationInMillis;
 
             // 获取并打印查询计划树节点
-            queryPlanTreeNode.printPostOrder(AbstractQueryPlanOptimizer.glogue.get(graphData));
+            QueryPlanTreeNode cypherTreeNode = AbstractQueryPlanOptimizer.glogue.get(graphData);
+            Double cypherPlanCost = cypherTreeNode == null ? null : AbstractQueryPlanOptimizer.planCostMap.get(cypherTreeNode);
 
-            System.out.println("Cypher:\n" + QueryPlanToCypher.generateCypherQuery(graphData));
+            String cypher = QueryPlanToCypher.generateCypherQuery(graphData);
+            writeText(outputPath.resolve("optimized.cypher"), cypher);
+
+            StringBuilder summary = new StringBuilder();
+            summary.append("queryGraphPath=").append(queryGraphPath).append("\n");
+            summary.append("scaleFactor=").append(scaleFactor).append("\n");
+            summary.append("sqlJoinCost=").append(SQLJoinCost).append("\n");
+            summary.append("cypherJoinCost=").append(CypherJoinCost).append("\n");
+            summary.append("sqlPlanTimeMs=").append(sqlPlanMs).append("\n");
+            summary.append("cypherPlanTimeMs=").append(cypherPlanMs).append("\n");
+            summary.append("sqlPlanCost=").append(sqlPlanCost == null ? "N/A" : sqlPlanCost).append("\n");
+            summary.append("cypherPlanCost=").append(cypherPlanCost == null ? "N/A" : cypherPlanCost).append("\n");
+            writeText(outputPath.resolve("summary.txt"), summary.toString());
+
+            System.out.println("输出已写入目录: " + outputPath);
         } catch (Exception e) {
             System.err.println("执行查询时出错: " + e.getMessage());
             e.printStackTrace();
         }
     }
 
+    private static void writeText(Path path, String content) throws IOException {
+        Files.writeString(path, content);
+    }
+
     public static void execute11And10aQuery(String port, String scaleFactor, String targetDirPrefix,
-                                            String resourceDir) {
+                                            String resourceDir) throws IOException {
         String uri = "bolt://localhost:" + port;
         String scaleSuffix = "SF" + scaleFactor;
         FilePaths filePaths = new FilePaths(resourceDir, scaleFactor);
@@ -132,7 +155,7 @@ public class QueryExecutor {
         }
     }
 
-    public static void makePropertyCypher(String port, String scaleFactor, String targetDirPrefix, String resourceDir) {
+    public static void makePropertyCypher(String port, String scaleFactor, String targetDirPrefix, String resourceDir) throws IOException {
         String uri = "bolt://localhost:" + port;
         FilePaths filePaths = new FilePaths(resourceDir, scaleFactor);
         GraphEstimator.readGlogue(uri, filePaths.getLevel1Path(), filePaths.getLevel2Path(),

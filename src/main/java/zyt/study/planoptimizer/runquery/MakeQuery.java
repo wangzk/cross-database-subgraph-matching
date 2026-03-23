@@ -17,13 +17,13 @@ import java.nio.file.Paths;
 import java.util.Objects;
 
 public class MakeQuery {
-    public static void makeQuery(String port, String scaleFactor, String targetDirPrefix, String cypherOrSQL, String resourceDir) {
+    public static void makeQuery(String port, String scaleFactor, String targetDirPrefix, String cypherOrSQL, String resourceDir) throws IOException {
         // 构建 URI
         String uri = "bolt://localhost:" + port;
         process(uri, scaleFactor, targetDirPrefix, cypherOrSQL, resourceDir);
     }
 
-    public static void process(String uri, String scaleFactor, String targetDirPrefix, String cypherOrSQL, String resourceDir) {
+    public static void process(String uri, String scaleFactor, String targetDirPrefix, String cypherOrSQL, String resourceDir) throws IOException {
         // 确定路径中使用的后缀（SF1 或 SF10）
         String scaleSuffix = "SF" + scaleFactor;
         FilePaths filePaths = new FilePaths(resourceDir, scaleFactor);
