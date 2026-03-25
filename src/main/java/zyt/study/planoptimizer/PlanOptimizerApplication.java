@@ -6,6 +6,9 @@ import zyt.study.planoptimizer.runquery.MakeQuery;
 import zyt.study.planoptimizer.runquery.QueryExecutor;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.Objects;
 import com.googlecode.lanterna.TerminalSize;
@@ -41,74 +44,93 @@ public class PlanOptimizerApplication {
             // 创建主窗口
             BasicWindow mainWindow = new BasicWindow("子图匹配查询语句生成系统");
             mainWindow.setHints(Collections.singleton(Window.Hint.CENTERED));
-            mainWindow.setSize(new TerminalSize(80, 25));
+            mainWindow.setSize(new TerminalSize(200, 100));
 
-            Panel mainPanel = new Panel(new LinearLayout(Direction.VERTICAL));
-            mainPanel.setPreferredSize(new TerminalSize(80, 25));
-            mainPanel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Fill));
+            Panel mainPanel = new Panel(new GridLayout(2));
+            mainPanel.setPreferredSize(new TerminalSize(180, 80));
+
+            Panel inputPanel = new Panel(new LinearLayout(Direction.VERTICAL));
+            inputPanel.setLayoutData(GridLayout.createLayoutData(GridLayout.Alignment.FILL, GridLayout.Alignment.BEGINNING, true, true));
+
+            Panel previewPanel = new Panel(new LinearLayout(Direction.VERTICAL));
+            previewPanel.setLayoutData(GridLayout.createLayoutData(GridLayout.Alignment.FILL, GridLayout.Alignment.FILL, true, true));
 
             Label titleLabel = new Label("欢迎使用")
                     .setForegroundColor(TextColor.ANSI.CYAN_BRIGHT);
             titleLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(titleLabel);
+            inputPanel.addComponent(titleLabel);
 
             // 输入框
             // 查询图路径
             Label queryGraphpathLabel = new Label("请输入模式图查询文件路径：");
             queryGraphpathLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(queryGraphpathLabel);
+            inputPanel.addComponent(queryGraphpathLabel);
             TextBox queryGraphpathInput = new TextBox()
                     .setPreferredSize(new TerminalSize(50, 1));
             queryGraphpathInput.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(queryGraphpathInput);
+            inputPanel.addComponent(queryGraphpathInput);
             // Neo4j端口
             Label portLabel = new Label("请输入Neo4j访问端口：");
             portLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(portLabel);
+            inputPanel.addComponent(portLabel);
             TextBox portInput = new TextBox()
                     .setPreferredSize(new TerminalSize(50, 1));
             portInput.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(portInput);
+            inputPanel.addComponent(portInput);
             // scale factor
             Label scaleFactorLabel = new Label("请输入规模因子ScaleFactor：");
             scaleFactorLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(scaleFactorLabel);
+            inputPanel.addComponent(scaleFactorLabel);
             TextBox scaleFactorInput = new TextBox()
                     .setPreferredSize(new TerminalSize(50, 1));
             scaleFactorInput.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(scaleFactorInput);
+            inputPanel.addComponent(scaleFactorInput);
             // sql join 开销
             Label sqlJoinCostLabel = new Label("请输入SQL连接开销：");
             sqlJoinCostLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(sqlJoinCostLabel);
+            inputPanel.addComponent(sqlJoinCostLabel);
             TextBox sqlJoinCostInput = new TextBox()
                     .setPreferredSize(new TerminalSize(50, 1));
             sqlJoinCostInput.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(sqlJoinCostInput);
+            inputPanel.addComponent(sqlJoinCostInput);
             // cypher join开销
             Label CypherJoinCostLabel = new Label("请输入Cypher连接开销：");
             CypherJoinCostLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(CypherJoinCostLabel);
+            inputPanel.addComponent(CypherJoinCostLabel);
             TextBox cypherJoinCostInput = new TextBox()
                     .setPreferredSize(new TerminalSize(50, 1));
             cypherJoinCostInput.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(cypherJoinCostInput);
+            inputPanel.addComponent(cypherJoinCostInput);
             // 输出目录
             Label outputDirLabel = new Label("请输入结果输出目录：");
             outputDirLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(outputDirLabel);
+            inputPanel.addComponent(outputDirLabel);
             TextBox outputDirInput = new TextBox()
                     .setPreferredSize(new TerminalSize(50, 1));
             outputDirInput.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(outputDirInput);
+            inputPanel.addComponent(outputDirInput);
             // 配置文件目录
             Label configLabel = new Label("请输入配置文件目录【可选，默认当前目录】：");
             configLabel.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(configLabel);
+            inputPanel.addComponent(configLabel);
             TextBox configInput = new TextBox()
                     .setPreferredSize(new TerminalSize(50, 1));
             configInput.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(configInput);
+            inputPanel.addComponent(configInput);
+
+            Label sqlPreviewLabel = new Label("生成结果预览（SQL）")
+                    .setForegroundColor(TextColor.ANSI.GREEN_BRIGHT);
+            previewPanel.addComponent(sqlPreviewLabel);
+            TextBox sqlPreviewBox = new TextBox(new TerminalSize(130, 80), "运行后会在此展示生成的SQL语句...")
+                    .setReadOnly(true);
+            previewPanel.addComponent(sqlPreviewBox);
+            Label cypherPreviewLabel = new Label("生成结果预览（Cypher）")
+                    .setForegroundColor(TextColor.ANSI.GREEN_BRIGHT);
+            previewPanel.addComponent(cypherPreviewLabel);
+            TextBox cypherPreviewBox = new TextBox(new TerminalSize(130, 80), "运行后会在此展示生成的Cypher语句...")
+                    .setReadOnly(true);
+            previewPanel.addComponent(cypherPreviewBox);
+
             MultiWindowTextGUI gui = new MultiWindowTextGUI(
                     screen,
                     new DefaultWindowManager(),
@@ -128,12 +150,19 @@ public class PlanOptimizerApplication {
                     String result = run(queryGraphpath, port, scaleFactor, sqlJoinCost, cypherJoinCost, outputDir,  confPath);
                     // 弹出结果提示框
                     MessageDialog.showMessageDialog(gui, "执行结果", result, MessageDialogButton.OK);
+
+                    // 展示生成的SQL和Cypher
+                    String generatedSqlContent = buildGeneratedSqlContent(outputDir);
+                    sqlPreviewBox.setText(generatedSqlContent);
+                    String generatedCypherContent = buildGeneratedSqlContent(outputDir);
+                    cypherPreviewBox.setText(generatedCypherContent);
+
                 } catch (Exception e) {
-                    MessageDialog.showMessageDialog(gui, "执行失败", "发生错误", MessageDialogButton.OK);
+                    MessageDialog.showMessageDialog(gui, "执行失败", "发生错误: " + e.getMessage(), MessageDialogButton.OK);
                 }
             });
             runButton.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(runButton);
+            inputPanel.addComponent(runButton);
 
             // 退出按钮
             Screen finalScreen = screen;
@@ -146,7 +175,10 @@ public class PlanOptimizerApplication {
                 }
             });
             exitButton.setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
-            mainPanel.addComponent(exitButton);
+            inputPanel.addComponent(exitButton);
+
+            mainPanel.addComponent(inputPanel);
+            mainPanel.addComponent(previewPanel);
 
             // 将面板添加到窗口
             mainWindow.setComponent(mainPanel);
@@ -205,4 +237,21 @@ public class PlanOptimizerApplication {
 //        }
         return String.format("查询语句生成成功！");
     }
+
+    private static String buildGeneratedSqlContent(String outputDir) throws IOException {
+        Path outputPath = Paths.get(outputDir).toAbsolutePath().normalize();
+        return readIfExists(outputPath.resolve("with_optimized.sql"));
+    }
+    private static String buildGeneratedCypherContent(String outputDir) throws IOException {
+        Path outputPath = Paths.get(outputDir).toAbsolutePath().normalize();
+        return readIfExists(outputPath.resolve("optimized.cypher"));
+    }
+
+    private static String readIfExists(Path filePath) throws IOException {
+        if (!Files.exists(filePath)) {
+            return "<文件不存在: " + filePath + ">";
+        }
+        return Files.readString(filePath);
+    }
+
 }

@@ -76,7 +76,7 @@ public class QueryExecutor {
             summary.append("cypherPlanCost=").append(cypherPlanCost == null ? "N/A" : cypherPlanCost).append("\n");
             writeText(outputPath.resolve("summary.txt"), summary.toString());
 
-            System.out.println("输出已写入目录: " + outputPath);
+//            System.out.println("输出已写入目录: " + outputPath);
         } catch (Exception e) {
             System.err.println("执行查询时出错: " + e.getMessage());
             e.printStackTrace();
